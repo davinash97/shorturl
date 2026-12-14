@@ -1,0 +1,74 @@
+package com.shorturl.url.controller;
+
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import com.shorturl.exception.GlobalExceptionHandler;
+import com.shorturl.url.service.UrlService;
+
+@ExtendWith(MockitoExtension.class)
+class UrlControllerTest {
+
+	@Mock
+	private UrlService urlService;
+
+	private MockMvc mockMvc;
+
+	@BeforeEach
+	void setUp() {
+		mockMvc = MockMvcBuilders.standaloneSetup(new UrlController(urlService))
+				.setControllerAdvice(new GlobalExceptionHandler())
+				.build();
+	}
+
+	@Test
+	void createShortUrl_validUrl_returnsCreated() throws Exception {
+		when(urlService.encodeLongUrl("https://example.com/test")).thenReturn("1");
+
+		mockMvc.perform(post("/api/v1/url").param("url", "https://example.com/test"))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.response.token").value("1"))
+				.andExpect(jsonPath("$.response.longUrl").value("https://example.com/test"));
+	}
+
+	@Test
+	void createShortUrl_invalidUrl_returnsBadRequest() throws Exception {
+		mockMvc.perform(post("/api/v1/url").param("url", "http://"))
+				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void redirect_existingToken_returnsFound() throws Exception {
+		when(urlService.getLongUrl("abc")).thenReturn("https://example.com");
+
+		mockMvc.perform(get("/abc"))
+				.andExpect(status().isFound())
+				.andExpect(header().string("Location", "https://example.com"));
+	}
+
+	@Test
+	void redirect_missingToken_returnsNotFound() throws Exception {
+		when(urlService.getLongUrl("abc")).thenReturn(null);
+
+		mockMvc.perform(get("/abc"))
+				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	void redirect_invalidTokenCharacters_returnsBadRequest() throws Exception {
+		mockMvc.perform(get("/bad$token"))
+				.andExpect(status().isBadRequest());
+	}
+}

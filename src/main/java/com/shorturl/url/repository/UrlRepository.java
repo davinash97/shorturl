@@ -1,6 +1,9 @@
 package com.shorturl.url.repository;
 
-public interface  UrlRepository {
-	public String findOne(String key);
-	public String insertOne(String key, String url);
+public interface UrlRepository {
+	long nextId();
+
+	String findOne(String key);
+
+	String insertOne(String key, String url);
 }

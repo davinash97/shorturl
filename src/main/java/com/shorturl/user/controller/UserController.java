@@ -75,7 +75,7 @@ public class UserController {
 	}
 
 	@PutMapping
-	public ResponseEntity<ApiResponse<User>> getProfile(@RequestBody UserDto userDto, Authentication authentication) {
+	public ResponseEntity<ApiResponse<User>> updateProfile(@RequestBody UserDto userDto, Authentication authentication) {
 		String authUser = authentication.getName();
 
 		AuthDto authDto = authService.getProfileByUsername(authUser);
@@ -111,34 +111,28 @@ public class UserController {
 
 	protected void validateUserForCreate(UserDto userDto, String authUser, AuthDto authDto) {
 
-		// if Authdto is null
 		if (authDto == null) {
-			logger.debug("[] is null", authUser);
-			throw new AccessDeniedException(
-					"authUser " + authUser + " is null");
+			logger.debug("Auth profile for [{}] not found", authUser);
+			throw new AccessDeniedException("authUser " + authUser + " not found");
 		}
 
-		// if Paswwowrd is empty
-		if (authDto.getPassword().isBlank() || authDto.getPassword().isEmpty()) {
-			logger.debug("password field is empty");
-			throw new AccessDeniedException(
-					authUser + " is not authorized to make this change " + authDto + " is empty");
+		if (authDto.getPassword() == null || authDto.getPassword().isBlank()) {
+			logger.debug("Stored password is empty for [{}]", authUser);
+			throw new AccessDeniedException(authUser + " is not authorized to make this change");
 		}
 
-		// if password doesn't match
-		if (!passwordEncoder.matches(userDto.password(), authDto.getPassword())) {
-			logger.debug("invalid password [] != []", userDto, authDto);
+		if (userDto == null || userDto.password() == null
+				|| !passwordEncoder.matches(userDto.password(), authDto.getPassword())) {
+			logger.debug("Invalid password provided for [{}]", authUser);
 			throw new AccessDeniedException("invalid password");
 		}
 	}
 
 	protected void validateUserForUpdate(User user, UserDto userDto, String authUser, AuthDto authDto) {
 
-		// if Authdto or user is null
 		if (user == null) {
-			logger.debug("[] is null", user);
-			throw new AccessDeniedException(
-					"user " + user + " is null");
+			logger.debug("User profile for [{}] not found", authUser);
+			throw new AccessDeniedException("user " + authUser + " not found");
 		}
 
 		validateUserForCreate(userDto, authUser, authDto);

@@ -1,7 +1,5 @@
 package com.shorturl.url.service;
 
-import java.util.concurrent.atomic.AtomicLong;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -15,9 +13,7 @@ import com.shorturl.url.repository.UrlRepository;
 public class UrlService {
 
 	private static final Logger logger = LoggerFactory.getLogger(UrlService.class);
-	public final UrlRepository urlRepository;
-
-	public static final AtomicLong idSequence = new AtomicLong(1);
+	private final UrlRepository urlRepository;
 
 	public UrlService(UrlRepository urlRepository) {
 		this.urlRepository = urlRepository;
@@ -29,17 +25,16 @@ public class UrlService {
 			return null;
 		}
 		try {
-			Long generatedId = idSequence.getAndIncrement();
+			long generatedId = urlRepository.nextId();
 			String token = Base62Service.encode(generatedId);
 			return urlRepository.insertOne(token, longUrl);
 		} catch (InvalidTokenException e) {
-			logger.debug(e.getMessage());
+			logger.debug("Failed to encode URL", e);
 			return null;
 		}
 	}
 
 	public String getLongUrl(String token) {
-		String longUrl = urlRepository.findOne(token);
-		return longUrl;
+		return urlRepository.findOne(token);
 	}
 }

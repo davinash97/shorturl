@@ -1,8 +1,10 @@
 package com.shorturl.auth.controller;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -25,42 +27,19 @@ class AuthController {
 	}
 
 	// Sign Up
-	@PostMapping
+	@PostMapping({ "", "/register" })
 	public ResponseEntity<ApiResponse<Object>> createAccount(@RequestBody AuthRequest body) {
-		if (body.getUsername() == null || body.getUsername().isBlank() || body.getPassword() == null || body.getPassword().isBlank()) {
-
-			StringBuilder emptyField = new StringBuilder("Empty Field(s): ");
-
-			if (body.getUsername().isEmpty()) {
-				emptyField.append("username");
-			}
-
-			if (body.getPassword().isEmpty()) {
-				emptyField.append("password");
-			}
-			throw new EmptyFieldException(emptyField.toString());
-		}
+		validateCredentials(body);
 
 		authService.createProfile(body.getUsername(), body.getPassword());
-		return ResponseEntity.status(HttpStatus.CREATED).body(new ApiResponse<>(HttpStatus.CREATED.value(), HttpStatus.CREATED.getReasonPhrase(), "account created"));
+		return ResponseEntity.status(HttpStatus.CREATED)
+				.body(new ApiResponse<>(HttpStatus.CREATED.value(), HttpStatus.CREATED.getReasonPhrase(), "account created"));
 	}
 
-
 	// Login
-	@GetMapping
+	@PostMapping("/login")
 	public ResponseEntity<ApiResponse<String>> login(@RequestBody AuthRequest body) {
-		if (body.getUsername() == null || body.getUsername().isBlank() || body.getPassword() == null || body.getPassword().isBlank()) {
-			StringBuilder emptyField = new StringBuilder("Empty Field(s): ");
-
-			if (body.getUsername().isEmpty()) {
-				emptyField.append("username");
-			}
-
-			if (body.getPassword().isEmpty()) {
-				emptyField.append("password");
-			}
-			throw new EmptyFieldException(emptyField.toString());
-		}
+		validateCredentials(body);
 
 		String token = authService.login(body.getUsername(), body.getPassword());
 
@@ -69,5 +48,21 @@ class AuthController {
 		}
 
 		return ResponseEntity.ok(new ApiResponse<>(HttpStatus.OK.value(), HttpStatus.OK.getReasonPhrase(), token));
+	}
+
+	private static void validateCredentials(AuthRequest body) {
+		if (body == null) {
+			throw new EmptyFieldException("Empty Field(s): username, password");
+		}
+		List<String> emptyFields = new ArrayList<>();
+		if (body.getUsername() == null || body.getUsername().isBlank()) {
+			emptyFields.add("username");
+		}
+		if (body.getPassword() == null || body.getPassword().isBlank()) {
+			emptyFields.add("password");
+		}
+		if (!emptyFields.isEmpty()) {
+			throw new EmptyFieldException("Empty Field(s): " + String.join(", ", emptyFields));
+		}
 	}
 }

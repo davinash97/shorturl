@@ -8,7 +8,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 @Configuration
-@PropertySource(value = "file://${user.dir}/.env")
+@PropertySource(value = "file://${user.dir}/.env", ignoreResourceNotFound = true)
 public class Config {
 
 	@Value("${server.port}")

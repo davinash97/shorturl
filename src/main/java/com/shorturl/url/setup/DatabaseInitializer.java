@@ -27,6 +27,8 @@ public class DatabaseInitializer {
 	public void setup() {
 		try {
 			jdbcTemplate.execute(
+					"CREATE SEQUENCE IF NOT EXISTS url_id_seq START WITH 1 INCREMENT BY 1");
+			jdbcTemplate.execute(
 					"CREATE TABLE IF NOT EXISTS urls ("
 							+ " id SERIAL PRIMARY KEY, "
 							+ " username TEXT, "

@@ -38,8 +38,10 @@ public class UserService {
 
 	public User deleteProfile(String username) {
 		User user = getProfile(username);
+		if (user == null) {
+			return null;
+		}
 		userRepository.deleteById(user.getId());
-
-		return getProfile(username);
+		return null;
 	}
 }
