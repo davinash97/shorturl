@@ -5,6 +5,7 @@ import com.shorturl.common.model.ErrorResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -28,6 +29,13 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(UsernameNotAvailableException.class)
 	public ResponseEntity<ErrorResponse> handleUsernameNotAvailableException(UsernameNotAvailableException e) {
 		logger.warn("Username conflict: {}", e.getMessage());
+		return ResponseEntity.status(HttpStatus.CONFLICT)
+				.body(new ErrorResponse(HttpStatus.CONFLICT.value(), HttpStatus.CONFLICT.getReasonPhrase()));
+	}
+
+	@ExceptionHandler(DataIntegrityViolationException.class)
+	public ResponseEntity<ErrorResponse> handleDataIntegrityViolation(DataIntegrityViolationException e) {
+		logger.warn("Data integrity conflict: {}", e.getMessage());
 		return ResponseEntity.status(HttpStatus.CONFLICT)
 				.body(new ErrorResponse(HttpStatus.CONFLICT.value(), HttpStatus.CONFLICT.getReasonPhrase()));
 	}

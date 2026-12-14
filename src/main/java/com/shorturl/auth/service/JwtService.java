@@ -18,13 +18,17 @@ import io.jsonwebtoken.security.Keys;
 @Service
 public class JwtService {
 
-	@Value("${jwt.secret}")
-	private String secret;
+	private final Key signingKey;
+	private final long expiration;
 
-	@Value("${jwt.expiration}")
-	private long expiration;
+	public JwtService(
+			@Value("${jwt.secret}") String secret,
+			@Value("${jwt.expiration}") long expiration) {
+		this.signingKey = deriveSignKey(secret);
+		this.expiration = expiration;
+	}
 
-	private Key getSignKey() {
+	private static Key deriveSignKey(String secret) {
 		try {
 			MessageDigest md = MessageDigest.getInstance("SHA-256");
 			byte[] keyBytes = md.digest(secret.getBytes(StandardCharsets.UTF_8));
@@ -35,18 +39,19 @@ public class JwtService {
 	}
 
 	public String generateToken(String username) {
+		long now = System.currentTimeMillis();
 		return Jwts.builder()
 				.setSubject(username)
-				.setIssuedAt(new Date(System.currentTimeMillis()))
-				.setExpiration(new Date(System.currentTimeMillis() + expiration))
-				.signWith(getSignKey(), SignatureAlgorithm.HS256)
+				.setIssuedAt(new Date(now))
+				.setExpiration(new Date(now + expiration))
+				.signWith(signingKey, SignatureAlgorithm.HS256)
 				.compact();
 	}
 
 	public String extractUsername(String token) {
 		try {
 			Claims claims = Jwts.parserBuilder()
-					.setSigningKey(getSignKey())
+					.setSigningKey(signingKey)
 					.build()
 					.parseClaimsJws(token)
 					.getBody();

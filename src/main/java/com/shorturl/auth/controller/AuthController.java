@@ -31,7 +31,7 @@ class AuthController {
 	public ResponseEntity<ApiResponse<Object>> createAccount(@RequestBody AuthRequest body) {
 		validateCredentials(body);
 
-		authService.createProfile(body.getUsername(), body.getPassword());
+		authService.createProfile(body.getUsername().trim(), body.getPassword());
 		return ResponseEntity.status(HttpStatus.CREATED)
 				.body(new ApiResponse<>(HttpStatus.CREATED.value(), HttpStatus.CREATED.getReasonPhrase(), "account created"));
 	}
@@ -41,7 +41,7 @@ class AuthController {
 	public ResponseEntity<ApiResponse<String>> login(@RequestBody AuthRequest body) {
 		validateCredentials(body);
 
-		String token = authService.login(body.getUsername(), body.getPassword());
+		String token = authService.login(body.getUsername().trim(), body.getPassword());
 
 		if (token == null) {
 			throw new InvalidTokenException("invalid credentials");
