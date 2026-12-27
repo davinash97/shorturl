@@ -15,6 +15,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.shorturl.auth.repository.AuthRepository;
 import com.shorturl.user.model.User;
 import com.shorturl.user.repository.UserRepository;
 
@@ -24,11 +25,14 @@ class UserServiceTest {
 	@Mock
 	private UserRepository userRepository;
 
+	@Mock
+	private AuthRepository authRepository;
+
 	private UserService userService;
 
 	@BeforeEach
 	void setUp() {
-		userService = new UserService(userRepository);
+		userService = new UserService(userRepository, authRepository);
 	}
 
 	@Test
@@ -63,6 +67,7 @@ class UserServiceTest {
 
 		assertEquals(existing, deleted);
 		verify(userRepository).deleteById(id);
+		verify(authRepository).deleteById(id);
 	}
 
 	@Test

@@ -5,6 +5,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.shorturl.auth.repository.AuthRepository;
 import com.shorturl.user.model.User;
 import com.shorturl.user.repository.UserRepository;
 
@@ -12,9 +13,11 @@ import com.shorturl.user.repository.UserRepository;
 public class UserService {
 
 	private final UserRepository userRepository;
+	private final AuthRepository authRepository;
 
-	public UserService(UserRepository userRepository) {
+	public UserService(UserRepository userRepository, AuthRepository authRepository) {
 		this.userRepository = userRepository;
+		this.authRepository = authRepository;
 	}
 
 	@Transactional
@@ -45,6 +48,7 @@ public class UserService {
 			return null;
 		}
 		userRepository.deleteById(user.getId());
+		authRepository.deleteById(user.getId());
 		return user;
 	}
 }
