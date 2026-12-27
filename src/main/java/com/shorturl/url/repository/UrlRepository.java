@@ -5,5 +5,5 @@ public interface UrlRepository {
 
 	String findOne(String key);
 
-	String insertOne(String key, String url);
+	String insertOne(String key, String url, String username);
 }

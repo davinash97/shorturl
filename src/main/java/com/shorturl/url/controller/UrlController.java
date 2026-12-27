@@ -4,6 +4,7 @@ import java.net.URI;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -33,7 +34,8 @@ public class UrlController {
 
 	@PostMapping("/api/v1/url")
 	public ResponseEntity<ApiResponse<?>> createShortUrl(
-			@RequestParam @NotEmpty String url) {
+			@RequestParam @NotEmpty String url,
+			Authentication authentication) {
 
 		String trimmedUrl = url.trim();
 		if (!isValidHttpUrl(trimmedUrl)) {
@@ -42,7 +44,8 @@ public class UrlController {
 							HttpStatus.BAD_REQUEST.getReasonPhrase(), "Invalid HTTP/HTTPS URL"));
 		}
 
-		String token = urlService.encodeLongUrl(trimmedUrl);
+		String username = authentication != null ? authentication.getName() : null;
+		String token = urlService.encodeLongUrl(trimmedUrl, username);
 		if (token == null) {
 			return ResponseEntity.internalServerError()
 					.body(new ApiResponse<>(HttpStatus.INTERNAL_SERVER_ERROR.value(),

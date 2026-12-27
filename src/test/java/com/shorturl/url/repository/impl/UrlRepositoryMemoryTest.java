@@ -57,7 +57,7 @@ public class UrlRepositoryMemoryTest {
 			String id = ids[i];
 			String link = links[i];
 
-			String insertResult = instance.insertOne(id, link);
+			String insertResult = instance.insertOne(id, link, "alice");
 			String findResult = instance.findOne(id);
 			if (link == null || id == null) {
 				assertNull(insertResult);
@@ -65,6 +65,7 @@ public class UrlRepositoryMemoryTest {
 			} else {
 				assertEquals(id, insertResult, "Failed insert at id: " + id);
 				assertEquals(link, findResult, "Failed find at id: " + id);
+				assertEquals("alice", instance.findOwner(id), "Failed owner at id: " + id);
 			}
 		}
 	}

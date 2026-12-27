@@ -46,16 +46,16 @@ class UrlRepositoryDbTest {
 
 	@Test
 	void insertOne_collisionThenSuccess_retriesWithNewToken() {
-		when(jdbcTemplate.update(anyString(), eq("1"), eq("https://example.com"))).thenReturn(0);
+		when(jdbcTemplate.update(anyString(), eq("1"), eq("https://example.com"), eq("alice"))).thenReturn(0);
 		when(jdbcTemplate.queryForObject("SELECT nextval('url_id_seq')", Long.class)).thenReturn(2L);
-		when(jdbcTemplate.update(anyString(), eq("2"), eq("https://example.com"))).thenReturn(1);
+		when(jdbcTemplate.update(anyString(), eq("2"), eq("https://example.com"), eq("alice"))).thenReturn(1);
 
-		assertEquals("2", repository.insertOne("1", "https://example.com"));
+		assertEquals("2", repository.insertOne("1", "https://example.com", "alice"));
 	}
 
 	@Test
 	void insertOne_blankInput_throwsIllegalArgumentException() {
-		assertThrows(IllegalArgumentException.class, () -> repository.insertOne(" ", "https://example.com"));
-		assertThrows(IllegalArgumentException.class, () -> repository.insertOne("1", ""));
+		assertThrows(IllegalArgumentException.class, () -> repository.insertOne(" ", "https://example.com", "alice"));
+		assertThrows(IllegalArgumentException.class, () -> repository.insertOne("1", "", "alice"));
 	}
 }

@@ -37,7 +37,7 @@ class UrlServiceTest {
 	@Test
 	void testEncodeDecodeRoundTrip() {
 		for (String link : links) {
-			String token = urlService.encodeLongUrl(link);
+			String token = urlService.encodeLongUrl(link, "alice");
 			String result = urlService.getLongUrl(token);
 			assertEquals(link, result, "Failed at value: " + link);
 		}

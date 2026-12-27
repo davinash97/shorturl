@@ -46,16 +46,17 @@ public class UrlRepositoryDb implements UrlRepository {
 
 	@Override
 	@Transactional
-	public String insertOne(String token, String longUrl) {
+	public String insertOne(String token, String longUrl, String username) {
 		if (token == null || token.isBlank() || longUrl == null || longUrl.isBlank()) {
 			throw new IllegalArgumentException("Token and longUrl must not be null or blank");
 		}
 		String candidateToken = token;
-		String sql = "INSERT INTO urls (token, long_url) VALUES (?, ?) ON CONFLICT (token) DO NOTHING";
+		String sql = "INSERT INTO urls (token, long_url, username) VALUES (?, ?, ?) ON CONFLICT (token) DO NOTHING";
 
 		for (int attempt = 0; attempt < MAX_INSERT_ATTEMPTS; attempt++) {
-			logger.debug("Inserting [{}] -> [{}] in DB (attempt {})", candidateToken, longUrl, attempt + 1);
-			int rowsAffected = jdbcTemplate.update(sql, candidateToken, longUrl);
+			logger.debug("Inserting [{}] -> [{}] for [{}] in DB (attempt {})",
+					candidateToken, longUrl, username, attempt + 1);
+			int rowsAffected = jdbcTemplate.update(sql, candidateToken, longUrl, username);
 			if (rowsAffected > 0) {
 				return candidateToken;
 			}

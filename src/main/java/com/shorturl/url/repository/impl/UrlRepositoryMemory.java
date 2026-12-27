@@ -9,6 +9,7 @@ import com.shorturl.url.repository.UrlRepository;
 public class UrlRepositoryMemory implements UrlRepository {
 
 	private final Map<String, String> store = new ConcurrentHashMap<>();
+	private final Map<String, String> owners = new ConcurrentHashMap<>();
 	private final AtomicLong idSequence = new AtomicLong(1);
 
 	@Override
@@ -17,13 +18,23 @@ public class UrlRepositoryMemory implements UrlRepository {
 	}
 
 	@Override
-	public String insertOne(String id, String url) {
+	public String insertOne(String id, String url, String username) {
 		if( id == null || url == null
 			|| id.isBlank() || url.isBlank()) {
 			return null;
 		}
 		store.put(id, url);
+		if (username != null && !username.isBlank()) {
+			owners.put(id, username);
+		}
 		return id;
+	}
+
+	public String findOwner(String id) {
+		if (id == null || id.isBlank()) {
+			return null;
+		}
+		return owners.get(id);
 	}
 
 	@Override

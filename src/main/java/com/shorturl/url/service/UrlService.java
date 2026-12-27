@@ -20,14 +20,14 @@ public class UrlService {
 	}
 
 	@Transactional
-	public String encodeLongUrl(String longUrl) {
+	public String encodeLongUrl(String longUrl, String username) {
 		if (longUrl == null || longUrl.isBlank()) {
 			return null;
 		}
 		try {
 			long generatedId = urlRepository.nextId();
 			String token = Base62Service.encode(generatedId);
-			return urlRepository.insertOne(token, longUrl.trim());
+			return urlRepository.insertOne(token, longUrl.trim(), username);
 		} catch (InvalidTokenException e) {
 			logger.debug("Failed to encode URL", e);
 			return null;

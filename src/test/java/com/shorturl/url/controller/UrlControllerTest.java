@@ -12,6 +12,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -25,19 +28,21 @@ class UrlControllerTest {
 	private UrlService urlService;
 
 	private MockMvc mockMvc;
+	private Authentication auth;
 
 	@BeforeEach
 	void setUp() {
 		mockMvc = MockMvcBuilders.standaloneSetup(new UrlController(urlService))
 				.setControllerAdvice(new GlobalExceptionHandler())
 				.build();
+		auth = new UsernamePasswordAuthenticationToken("alice", null, AuthorityUtils.NO_AUTHORITIES);
 	}
 
 	@Test
 	void createShortUrl_validUrl_returnsCreated() throws Exception {
-		when(urlService.encodeLongUrl("https://example.com/test")).thenReturn("1");
+		when(urlService.encodeLongUrl("https://example.com/test", "alice")).thenReturn("1");
 
-		mockMvc.perform(post("/api/v1/url").param("url", "https://example.com/test"))
+		mockMvc.perform(post("/api/v1/url").principal(auth).param("url", "https://example.com/test"))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.response.token").value("1"))
 				.andExpect(jsonPath("$.response.longUrl").value("https://example.com/test"));
@@ -45,7 +50,7 @@ class UrlControllerTest {
 
 	@Test
 	void createShortUrl_invalidUrl_returnsBadRequest() throws Exception {
-		mockMvc.perform(post("/api/v1/url").param("url", "http://"))
+		mockMvc.perform(post("/api/v1/url").principal(auth).param("url", "http://"))
 				.andExpect(status().isBadRequest());
 	}
 
@@ -74,18 +79,18 @@ class UrlControllerTest {
 
 	@Test
 	void createShortUrl_trimsWhitespaceBeforeEncoding() throws Exception {
-		when(urlService.encodeLongUrl("https://example.com/trim")).thenReturn("2");
+		when(urlService.encodeLongUrl("https://example.com/trim", "alice")).thenReturn("2");
 
-		mockMvc.perform(post("/api/v1/url").param("url", "  https://example.com/trim  "))
+		mockMvc.perform(post("/api/v1/url").principal(auth).param("url", "  https://example.com/trim  "))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.response.longUrl").value("https://example.com/trim"));
 	}
 
 	@Test
 	void createShortUrl_serviceReturnsNull_returnsInternalServerError() throws Exception {
-		when(urlService.encodeLongUrl("https://example.com/fail")).thenReturn(null);
+		when(urlService.encodeLongUrl("https://example.com/fail", "alice")).thenReturn(null);
 
-		mockMvc.perform(post("/api/v1/url").param("url", "https://example.com/fail"))
+		mockMvc.perform(post("/api/v1/url").principal(auth).param("url", "https://example.com/fail"))
 				.andExpect(status().isInternalServerError());
 	}
 
