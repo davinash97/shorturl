@@ -23,6 +23,8 @@ import jakarta.validation.constraints.NotEmpty;
 @RequestMapping
 public class UrlController {
 
+	private static final int MAX_URL_LENGTH = 2048;
+
 	private final UrlService urlService;
 
 	public UrlController(UrlService urlService) {
@@ -33,18 +35,25 @@ public class UrlController {
 	public ResponseEntity<ApiResponse<?>> createShortUrl(
 			@RequestParam @NotEmpty String url) {
 
-		if (!isValidHttpUrl(url)) {
+		String trimmedUrl = url.trim();
+		if (!isValidHttpUrl(trimmedUrl)) {
 			return ResponseEntity.badRequest()
 					.body(new ApiResponse<>(HttpStatus.BAD_REQUEST.value(),
 							HttpStatus.BAD_REQUEST.getReasonPhrase(), "Invalid HTTP/HTTPS URL"));
 		}
 
-		String token = urlService.encodeLongUrl(url);
+		String token = urlService.encodeLongUrl(trimmedUrl);
+		if (token == null) {
+			return ResponseEntity.internalServerError()
+					.body(new ApiResponse<>(HttpStatus.INTERNAL_SERVER_ERROR.value(),
+							HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase(), "Failed to shorten URL"));
+		}
+
 		return ResponseEntity.status(HttpStatus.CREATED).body(
 				new ApiResponse<>(
 						HttpStatus.CREATED.value(),
 						HttpStatus.CREATED.getReasonPhrase(),
-						new UrlDto(token, url)));
+						new UrlDto(token, trimmedUrl)));
 	}
 
 	@GetMapping("/{token}")
@@ -72,11 +81,11 @@ public class UrlController {
 	}
 
 	private static boolean isValidHttpUrl(String rawUrl) {
-		if (rawUrl == null || rawUrl.isBlank()) {
+		if (rawUrl == null || rawUrl.isBlank() || rawUrl.length() > MAX_URL_LENGTH) {
 			return false;
 		}
 		try {
-			URI uri = URI.create(rawUrl.trim());
+			URI uri = URI.create(rawUrl);
 			String scheme = uri.getScheme();
 			return scheme != null
 					&& (scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https"))

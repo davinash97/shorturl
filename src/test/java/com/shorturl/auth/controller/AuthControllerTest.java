@@ -81,7 +81,7 @@ class AuthControllerTest {
 
 		mockMvc.perform(post("/api/v1/auth/login")
 				.contentType(MediaType.APPLICATION_JSON)
-				.content("{\"username\":\"  alice  \",\"password\":\"secret123\"}"))
+				.content("{\"username\":\"  Alice  \",\"password\":\"secret123\"}"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.response").value("jwt-token"));
 	}

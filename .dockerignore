@@ -1,0 +1,13 @@
+.git
+.gitignore
+target
+.env
+*.env
+*.log
+*.gz
+.idea
+.vscode
+.settings
+.classpath
+.project
+bruno

@@ -27,7 +27,7 @@ public class UrlService {
 		try {
 			long generatedId = urlRepository.nextId();
 			String token = Base62Service.encode(generatedId);
-			return urlRepository.insertOne(token, longUrl);
+			return urlRepository.insertOne(token, longUrl.trim());
 		} catch (InvalidTokenException e) {
 			logger.debug("Failed to encode URL", e);
 			return null;

@@ -47,6 +47,9 @@ public class UrlRepositoryDb implements UrlRepository {
 	@Override
 	@Transactional
 	public String insertOne(String token, String longUrl) {
+		if (token == null || token.isBlank() || longUrl == null || longUrl.isBlank()) {
+			throw new IllegalArgumentException("Token and longUrl must not be null or blank");
+		}
 		String candidateToken = token;
 		String sql = "INSERT INTO urls (token, long_url) VALUES (?, ?) ON CONFLICT (token) DO NOTHING";
 

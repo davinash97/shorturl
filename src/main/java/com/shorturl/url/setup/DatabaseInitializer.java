@@ -40,7 +40,8 @@ public class DatabaseInitializer {
 							+ " clicked BIGINT DEFAULT 0 "
 							+ ")");
 		} catch (DataAccessException e) {
-			logger.debug(e.getMessage());
+			logger.error("Failed to initialize database schema", e);
+			throw e;
 		}
 	}
 }

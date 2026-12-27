@@ -2,6 +2,7 @@ package com.shorturl.auth.controller;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -31,7 +32,7 @@ class AuthController {
 	public ResponseEntity<ApiResponse<Object>> createAccount(@RequestBody AuthRequest body) {
 		validateCredentials(body);
 
-		authService.createProfile(body.getUsername().trim(), body.getPassword());
+		authService.createProfile(body.getUsername().trim().toLowerCase(Locale.ROOT), body.getPassword());
 		return ResponseEntity.status(HttpStatus.CREATED)
 				.body(new ApiResponse<>(HttpStatus.CREATED.value(), HttpStatus.CREATED.getReasonPhrase(), "account created"));
 	}
@@ -41,7 +42,7 @@ class AuthController {
 	public ResponseEntity<ApiResponse<String>> login(@RequestBody AuthRequest body) {
 		validateCredentials(body);
 
-		String token = authService.login(body.getUsername().trim(), body.getPassword());
+		String token = authService.login(body.getUsername().trim().toLowerCase(Locale.ROOT), body.getPassword());
 
 		if (token == null) {
 			throw new InvalidTokenException("invalid credentials");

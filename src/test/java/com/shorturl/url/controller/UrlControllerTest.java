@@ -71,4 +71,29 @@ class UrlControllerTest {
 		mockMvc.perform(get("/bad$token"))
 				.andExpect(status().isBadRequest());
 	}
+
+	@Test
+	void createShortUrl_trimsWhitespaceBeforeEncoding() throws Exception {
+		when(urlService.encodeLongUrl("https://example.com/trim")).thenReturn("2");
+
+		mockMvc.perform(post("/api/v1/url").param("url", "  https://example.com/trim  "))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.response.longUrl").value("https://example.com/trim"));
+	}
+
+	@Test
+	void createShortUrl_serviceReturnsNull_returnsInternalServerError() throws Exception {
+		when(urlService.encodeLongUrl("https://example.com/fail")).thenReturn(null);
+
+		mockMvc.perform(post("/api/v1/url").param("url", "https://example.com/fail"))
+				.andExpect(status().isInternalServerError());
+	}
+
+	@Test
+	void createShortUrl_exceedingMaxLength_returnsBadRequest() throws Exception {
+		String longUrl = "https://example.com/" + "a".repeat(2040);
+
+		mockMvc.perform(post("/api/v1/url").param("url", longUrl))
+				.andExpect(status().isBadRequest());
+	}
 }
