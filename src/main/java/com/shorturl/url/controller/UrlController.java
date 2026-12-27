@@ -45,6 +45,15 @@ public class UrlController {
 		}
 
 		String username = authentication != null ? authentication.getName() : null;
+		String existingToken = urlService.findExistingToken(trimmedUrl, username);
+		if (existingToken != null) {
+			return ResponseEntity.ok(
+					new ApiResponse<>(
+							HttpStatus.OK.value(),
+							HttpStatus.OK.getReasonPhrase(),
+							new UrlDto(existingToken, trimmedUrl)));
+		}
+
 		String token = urlService.encodeLongUrl(trimmedUrl, username);
 		if (token == null) {
 			return ResponseEntity.internalServerError()

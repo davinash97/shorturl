@@ -44,4 +44,18 @@ public class UrlRepositoryMemory implements UrlRepository {
 		}
 		return store.getOrDefault(id, null);
 	}
+
+	@Override
+	public String findTokenByLongUrlAndUsername(String longUrl, String username) {
+		if (longUrl == null || longUrl.isBlank() || username == null || username.isBlank()) {
+			return null;
+		}
+		for (Map.Entry<String, String> entry : store.entrySet()) {
+			String token = entry.getKey();
+			if (longUrl.equals(entry.getValue()) && username.equals(owners.get(token))) {
+				return token;
+			}
+		}
+		return null;
+	}
 }

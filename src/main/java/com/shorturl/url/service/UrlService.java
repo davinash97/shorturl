@@ -19,15 +19,27 @@ public class UrlService {
 		this.urlRepository = urlRepository;
 	}
 
+	public String findExistingToken(String longUrl, String username) {
+		if (longUrl == null || longUrl.isBlank() || username == null || username.isBlank()) {
+			return null;
+		}
+		return urlRepository.findTokenByLongUrlAndUsername(longUrl.trim(), username);
+	}
+
 	@Transactional
 	public String encodeLongUrl(String longUrl, String username) {
 		if (longUrl == null || longUrl.isBlank()) {
 			return null;
 		}
+		String trimmedUrl = longUrl.trim();
+		String existingToken = findExistingToken(trimmedUrl, username);
+		if (existingToken != null) {
+			return existingToken;
+		}
 		try {
 			long generatedId = urlRepository.nextId();
 			String token = Base62Service.encode(generatedId);
-			return urlRepository.insertOne(token, longUrl.trim(), username);
+			return urlRepository.insertOne(token, trimmedUrl, username);
 		} catch (InvalidTokenException e) {
 			logger.debug("Failed to encode URL", e);
 			return null;

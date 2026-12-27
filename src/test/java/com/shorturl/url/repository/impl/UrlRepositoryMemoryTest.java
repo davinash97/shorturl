@@ -66,6 +66,8 @@ public class UrlRepositoryMemoryTest {
 				assertEquals(id, insertResult, "Failed insert at id: " + id);
 				assertEquals(link, findResult, "Failed find at id: " + id);
 				assertEquals("alice", instance.findOwner(id), "Failed owner at id: " + id);
+				assertEquals(id, instance.findTokenByLongUrlAndUsername(link, "alice"), "Failed lookup at id: " + id);
+				assertNull(instance.findTokenByLongUrlAndUsername(link, "bob"));
 			}
 		}
 	}

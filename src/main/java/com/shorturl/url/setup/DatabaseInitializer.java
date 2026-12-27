@@ -39,6 +39,8 @@ public class DatabaseInitializer {
 							+ " expires_at TIMESTAMP, "
 							+ " clicked BIGINT DEFAULT 0 "
 							+ ")");
+			jdbcTemplate.execute(
+					"CREATE INDEX IF NOT EXISTS idx_urls_username_long_url ON urls (username, long_url)");
 		} catch (DataAccessException e) {
 			logger.error("Failed to initialize database schema", e);
 			throw e;

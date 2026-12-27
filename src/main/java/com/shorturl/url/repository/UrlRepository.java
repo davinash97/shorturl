@@ -5,5 +5,7 @@ public interface UrlRepository {
 
 	String findOne(String key);
 
+	String findTokenByLongUrlAndUsername(String longUrl, String username);
+
 	String insertOne(String key, String url, String username);
 }

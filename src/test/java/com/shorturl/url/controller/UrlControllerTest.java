@@ -1,5 +1,7 @@
 package com.shorturl.url.controller;
 
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -100,5 +102,18 @@ class UrlControllerTest {
 
 		mockMvc.perform(post("/api/v1/url").param("url", longUrl))
 				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void createShortUrl_existingForUser_returnsOkWithExistingToken() throws Exception {
+		when(urlService.findExistingToken("https://example.com/dup", "alice")).thenReturn("abc");
+
+		mockMvc.perform(post("/api/v1/url").principal(auth).param("url", "https://example.com/dup"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.code").value(200))
+				.andExpect(jsonPath("$.response.token").value("abc"))
+				.andExpect(jsonPath("$.response.longUrl").value("https://example.com/dup"));
+
+		verify(urlService, never()).encodeLongUrl("https://example.com/dup", "alice");
 	}
 }

@@ -45,6 +45,20 @@ public class UrlRepositoryDb implements UrlRepository {
 	}
 
 	@Override
+	public String findTokenByLongUrlAndUsername(String longUrl, String username) {
+		if (longUrl == null || longUrl.isBlank() || username == null || username.isBlank()) {
+			return null;
+		}
+		logger.debug("Checking existing token for [{}] and URL [{}]", username, longUrl);
+		var tokens = jdbcTemplate.query(
+				"SELECT token FROM urls WHERE username = ? AND long_url = ? ORDER BY id ASC LIMIT 1",
+				(rs, rowNum) -> rs.getString("token"),
+				username,
+				longUrl);
+		return tokens.isEmpty() ? null : tokens.get(0);
+	}
+
+	@Override
 	@Transactional
 	public String insertOne(String token, String longUrl, String username) {
 		if (token == null || token.isBlank() || longUrl == null || longUrl.isBlank()) {
