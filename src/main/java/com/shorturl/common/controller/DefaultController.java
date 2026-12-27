@@ -13,7 +13,7 @@ public class DefaultController {
 	@GetMapping
 	public ResponseEntity<ApiResponse<String>> defaultPath() {
 
-		return ResponseEntity.ok(
+		return ResponseEntity.badRequest().body(
 				new ApiResponse<>(
 						HttpStatus.BAD_REQUEST.value(),
 						HttpStatus.BAD_REQUEST.getReasonPhrase(),

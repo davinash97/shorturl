@@ -1,7 +1,5 @@
 package com.shorturl.url.service;
 
-import java.util.concurrent.atomic.AtomicLong;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -15,31 +13,40 @@ import com.shorturl.url.repository.UrlRepository;
 public class UrlService {
 
 	private static final Logger logger = LoggerFactory.getLogger(UrlService.class);
-	public final UrlRepository urlRepository;
-
-	public static final AtomicLong idSequence = new AtomicLong(1);
+	private final UrlRepository urlRepository;
 
 	public UrlService(UrlRepository urlRepository) {
 		this.urlRepository = urlRepository;
 	}
 
+	public String findExistingToken(String longUrl, String username) {
+		if (longUrl == null || longUrl.isBlank() || username == null || username.isBlank()) {
+			return null;
+		}
+		return urlRepository.findTokenByLongUrlAndUsername(longUrl.trim(), username);
+	}
+
 	@Transactional
-	public String encodeLongUrl(String longUrl) {
+	public String encodeLongUrl(String longUrl, String username) {
 		if (longUrl == null || longUrl.isBlank()) {
 			return null;
 		}
+		String trimmedUrl = longUrl.trim();
+		String existingToken = findExistingToken(trimmedUrl, username);
+		if (existingToken != null) {
+			return existingToken;
+		}
 		try {
-			Long generatedId = idSequence.getAndIncrement();
+			long generatedId = urlRepository.nextId();
 			String token = Base62Service.encode(generatedId);
-			return urlRepository.insertOne(token, longUrl);
+			return urlRepository.insertOne(token, trimmedUrl, username);
 		} catch (InvalidTokenException e) {
-			logger.debug(e.getMessage());
+			logger.debug("Failed to encode URL", e);
 			return null;
 		}
 	}
 
 	public String getLongUrl(String token) {
-		String longUrl = urlRepository.findOne(token);
-		return longUrl;
+		return urlRepository.findOne(token);
 	}
 }

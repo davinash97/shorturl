@@ -1,5 +1,8 @@
 package com.shorturl.user.controller;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -18,8 +21,9 @@ import org.slf4j.LoggerFactory;
 
 import com.shorturl.auth.model.AuthDto;
 import com.shorturl.auth.service.AuthService;
-import com.shorturl.auth.service.JwtService;
 import com.shorturl.common.model.ApiResponse;
+import com.shorturl.exception.EmptyFieldException;
+import com.shorturl.exception.UsernameNotAvailableException;
 import com.shorturl.user.model.User;
 import com.shorturl.user.model.UserDto;
 import com.shorturl.user.service.UserService;
@@ -30,15 +34,13 @@ public class UserController {
 
 	private static final Logger logger = LoggerFactory.getLogger(UserController.class);
 
-	protected UserService userService;
-	protected JwtService jwtService;
-	protected AuthService authService;
-	protected PasswordEncoder passwordEncoder;
+	private final UserService userService;
+	private final AuthService authService;
+	private final PasswordEncoder passwordEncoder;
 
-	protected UserController(UserService userService, JwtService jwtService, AuthService authService,
+	public UserController(UserService userService, AuthService authService,
 			PasswordEncoder passwordEncoder) {
 		this.userService = userService;
-		this.jwtService = jwtService;
 		this.authService = authService;
 		this.passwordEncoder = passwordEncoder;
 	}
@@ -48,48 +50,61 @@ public class UserController {
 			@RequestBody UserDto userDto,
 			Authentication authentication) {
 		String authUser = authentication.getName();
-
 		AuthDto authDto = authService.getProfileByUsername(authUser);
 
-		validateUserForCreate(userDto, authUser, authDto);
+		validatePassword(userDto, authUser, authDto);
+		validateProfileFields(userDto);
 
-		return ResponseEntity.ok(
+		if (userService.getProfile(authUser) != null) {
+			throw new UsernameNotAvailableException("Profile already exists for " + authUser);
+		}
+
+		User created = userService.createProfile(
+				authDto.getId(),
+				authUser,
+				userDto.first_name().trim(),
+				userDto.last_name().trim());
+
+		return ResponseEntity.status(HttpStatus.CREATED).body(
 				new ApiResponse<>(
-						HttpStatus.OK.value(),
-						HttpStatus.OK.getReasonPhrase(),
-						userService.createProfile(
-								authDto.getId(),
-								authUser,
-								userDto.first_name(),
-								userDto.last_name())));
+						HttpStatus.CREATED.value(),
+						HttpStatus.CREATED.getReasonPhrase(),
+						created));
 	}
 
 	@GetMapping
 	public ResponseEntity<ApiResponse<User>> getProfile(Authentication authentication) {
 		String authUser = authentication.getName();
+		User user = userService.getProfile(authUser);
+		if (user == null) {
+			return ResponseEntity.notFound().build();
+		}
 		return ResponseEntity.ok(
 				new ApiResponse<>(
 						HttpStatus.OK.value(),
 						HttpStatus.OK.getReasonPhrase(),
-						userService.getProfile(authUser)));
+						user));
 	}
 
 	@PutMapping
-	public ResponseEntity<ApiResponse<User>> getProfile(@RequestBody UserDto userDto, Authentication authentication) {
+	public ResponseEntity<ApiResponse<User>> updateProfile(@RequestBody UserDto userDto, Authentication authentication) {
 		String authUser = authentication.getName();
-
 		AuthDto authDto = authService.getProfileByUsername(authUser);
 
-		User user = userService.getProfile(authUser);
+		validatePassword(userDto, authUser, authDto);
+		validateProfileFields(userDto);
 
-		validateUserForUpdate(user, userDto, authUser, authDto);
+		User user = userService.getProfile(authUser);
+		if (user == null) {
+			return ResponseEntity.notFound().build();
+		}
 
 		return ResponseEntity.ok(
 				new ApiResponse<>(
 						HttpStatus.OK.value(),
 						HttpStatus.OK.getReasonPhrase(),
-						userService.updateProfile(authUser, userDto.first_name(),
-								userDto.last_name())));
+						userService.updateProfile(authUser, userDto.first_name().trim(),
+								userDto.last_name().trim())));
 	}
 
 	@DeleteMapping
@@ -98,49 +113,48 @@ public class UserController {
 		String authUser = authentication.getName();
 		AuthDto authDto = authService.getProfileByUsername(authUser);
 
-		User user = userService.getProfile(authUser);
+		validatePassword(userDto, authUser, authDto);
 
-		validateUserForUpdate(user, userDto, authUser, authDto);
+		User deleted = userService.deleteProfile(authUser);
+		if (deleted == null) {
+			return ResponseEntity.notFound().build();
+		}
 
 		return ResponseEntity.ok(
 				new ApiResponse<>(
 						HttpStatus.OK.value(),
 						HttpStatus.OK.getReasonPhrase(),
-						userService.deleteProfile(authUser)));
+						deleted));
 	}
 
-	protected void validateUserForCreate(UserDto userDto, String authUser, AuthDto authDto) {
-
-		// if Authdto is null
+	private void validatePassword(UserDto userDto, String authUser, AuthDto authDto) {
 		if (authDto == null) {
-			logger.debug("[] is null", authUser);
-			throw new AccessDeniedException(
-					"authUser " + authUser + " is null");
+			logger.debug("Auth profile for [{}] not found", authUser);
+			throw new AccessDeniedException("authUser " + authUser + " not found");
 		}
 
-		// if Paswwowrd is empty
-		if (authDto.getPassword().isBlank() || authDto.getPassword().isEmpty()) {
-			logger.debug("password field is empty");
-			throw new AccessDeniedException(
-					authUser + " is not authorized to make this change " + authDto + " is empty");
+		if (authDto.getPassword() == null || authDto.getPassword().isBlank()) {
+			logger.debug("Stored password is empty for [{}]", authUser);
+			throw new AccessDeniedException(authUser + " is not authorized to make this change");
 		}
 
-		// if password doesn't match
-		if (!passwordEncoder.matches(userDto.password(), authDto.getPassword())) {
-			logger.debug("invalid password [] != []", userDto, authDto);
+		if (userDto == null || userDto.password() == null
+				|| !passwordEncoder.matches(userDto.password(), authDto.getPassword())) {
+			logger.debug("Invalid password provided for [{}]", authUser);
 			throw new AccessDeniedException("invalid password");
 		}
 	}
 
-	protected void validateUserForUpdate(User user, UserDto userDto, String authUser, AuthDto authDto) {
-
-		// if Authdto or user is null
-		if (user == null) {
-			logger.debug("[] is null", user);
-			throw new AccessDeniedException(
-					"user " + user + " is null");
+	private static void validateProfileFields(UserDto userDto) {
+		List<String> emptyFields = new ArrayList<>();
+		if (userDto == null || userDto.first_name() == null || userDto.first_name().isBlank()) {
+			emptyFields.add("first_name");
 		}
-
-		validateUserForCreate(userDto, authUser, authDto);
+		if (userDto == null || userDto.last_name() == null || userDto.last_name().isBlank()) {
+			emptyFields.add("last_name");
+		}
+		if (!emptyFields.isEmpty()) {
+			throw new EmptyFieldException("Empty Field(s): " + String.join(", ", emptyFields));
+		}
 	}
 }

@@ -3,7 +3,10 @@ package com.shorturl.url.core;
 import java.util.concurrent.ThreadLocalRandom;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.Test;
+
+import com.shorturl.url.exception.InvalidTokenException;
 
 public class Base62ServiceTest {
 	
@@ -41,5 +44,24 @@ public class Base62ServiceTest {
 			assertEquals(value,
 					Base62Service.decode(Base62Service.encode(value)));
 		}
+	}
+
+	@Test
+	void testDecodeOverflowThrowsInvalidTokenException() {
+		assertThrows(InvalidTokenException.class, () -> Base62Service.decode("aZl8N0y58M8"));
+		assertThrows(InvalidTokenException.class, () -> Base62Service.decode("zzzzzzzzzzzz"));
+	}
+
+	@Test
+	void testDecodeInvalidInputsThrow() {
+		assertThrows(InvalidTokenException.class, () -> Base62Service.decode(null));
+		assertThrows(InvalidTokenException.class, () -> Base62Service.decode("  "));
+		assertThrows(InvalidTokenException.class, () -> Base62Service.decode("abc$def"));
+	}
+
+	@Test
+	void testEncodeInvalidInputsThrow() {
+		assertThrows(IllegalArgumentException.class, () -> Base62Service.encode(null));
+		assertThrows(IllegalArgumentException.class, () -> Base62Service.encode(-1L));
 	}
 }

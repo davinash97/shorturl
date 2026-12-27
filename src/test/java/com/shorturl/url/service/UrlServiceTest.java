@@ -1,6 +1,7 @@
 package com.shorturl.url.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -37,9 +38,20 @@ class UrlServiceTest {
 	@Test
 	void testEncodeDecodeRoundTrip() {
 		for (String link : links) {
-			String token = urlService.encodeLongUrl(link);
+			String token = urlService.encodeLongUrl(link, "alice");
 			String result = urlService.getLongUrl(token);
 			assertEquals(link, result, "Failed at value: " + link);
 		}
+	}
+
+	@Test
+	void testDuplicateUrlForSameUserReturnsExistingToken() {
+		String url = "https://example.com/same";
+		String first = urlService.encodeLongUrl(url, "alice");
+		String second = urlService.encodeLongUrl(url, "alice");
+		String otherUser = urlService.encodeLongUrl(url, "bob");
+
+		assertEquals(first, second);
+		assertNotEquals(first, otherUser);
 	}
 }

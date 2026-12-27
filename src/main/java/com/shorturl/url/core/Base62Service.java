@@ -57,7 +57,12 @@ public class Base62Service {
 					throw new InvalidTokenException("invalid character discovered " + c);
 			}
 
-			id = (id * BASE) + CHARACTER_INDEX_LOOKUP[c];
+			int digit = CHARACTER_INDEX_LOOKUP[c];
+			if (id > (Long.MAX_VALUE - digit) / BASE) {
+				throw new InvalidTokenException("Token overflows maximum supported value: " + token);
+			}
+
+			id = (id * BASE) + digit;
 		}
 
 		return id;

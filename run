@@ -38,7 +38,7 @@ function error_print(){
 
 function get_env() {
 	local var_name="$2"
-	awk -F '=' -v key="$var_name" '$2==key {print $2}' $1
+	awk -F '=' -v key="$var_name" '$1==key {print substr($0, index($0, "=") + 1)}' "$1"
 }
 
 # ---------- CLEAR SCREEN ----------
@@ -47,22 +47,29 @@ if [ -f .env ]; then
 		PORT="$(get_env .env PORT)"
 else
 	warn_print ".env file missing, rename config.env to .env"
-	exit 0;
+	exit 1
 fi
 
 # ---------- DETERMINE PROFILE ----------
 PROFILE=""
 if [[ $1 == "test" ]]; then
 	ui_print "Running profile: ${YELLOW}${1}${NC}"
-	$MVNW test;
-	exit 1;
+	$MVNW test
+	exit $?
 elif [[ $1 == "docker" ]]; then
 	ui_print "Running profile: ${YELLOW}${1}${NC}"
 	ui_print "Docker: ${YELLOW}compiling${NC}"
-	docker buildx build --cache-from type=local,src=.buildcache .
+	docker buildx build -t url-shortener --load .
+	if [[ $? -ne 0 ]]; then
+		error_print "Docker build failed! Aborting..."
+		exit 1
+	fi
 	ui_print "Docker: ${YELLOW}running${NC}"
-	docker run -p 8080:8080 url-shortener --name url-shortener
-	exit 1;
+	docker run --rm --name url-shortener -p "${PORT:-8080}:8080" --env-file .env url-shortener
+	exit $?
+elif [[ $1 == "dev" ]]; then
+	PROFILE="dev"
+	ui_print "Running profile: ${YELLOW}${PROFILE}${NC}"
 else
 	warn_print "No profile specified, running with default"
 fi
@@ -78,9 +85,11 @@ success_print "Build successful!"
 
 # ---------- RUN APPLICATION ----------
 if [[ -z "$PROFILE" ]]; then
-	ui_print "Starting application with ${PROFILE} profile..."
+	ui_print "Starting application with default profile..."
 	$MVNW spring-boot:run
-	# $MVNW spring-boot:run -Dspring-boot.run.jvmArguments="-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=$PORT"
+else
+	ui_print "Starting application with ${PROFILE} profile..."
+	$MVNW spring-boot:run -Dspring-boot.run.profiles="$PROFILE"
 fi
 
 # ---------- DEVTOOLS BROWSER OPEN ----------

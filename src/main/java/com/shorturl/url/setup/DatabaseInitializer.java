@@ -27,6 +27,8 @@ public class DatabaseInitializer {
 	public void setup() {
 		try {
 			jdbcTemplate.execute(
+					"CREATE SEQUENCE IF NOT EXISTS url_id_seq START WITH 1 INCREMENT BY 1");
+			jdbcTemplate.execute(
 					"CREATE TABLE IF NOT EXISTS urls ("
 							+ " id SERIAL PRIMARY KEY, "
 							+ " username TEXT, "
@@ -37,8 +39,11 @@ public class DatabaseInitializer {
 							+ " expires_at TIMESTAMP, "
 							+ " clicked BIGINT DEFAULT 0 "
 							+ ")");
+			jdbcTemplate.execute(
+					"CREATE INDEX IF NOT EXISTS idx_urls_username_long_url ON urls (username, long_url)");
 		} catch (DataAccessException e) {
-			logger.debug(e.getMessage());
+			logger.error("Failed to initialize database schema", e);
+			throw e;
 		}
 	}
 }
