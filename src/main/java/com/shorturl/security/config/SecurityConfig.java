@@ -30,7 +30,7 @@ public class SecurityConfig {
 
 	public SecurityConfig(
 			JwtAuthFilter jwtAuthFilter,
-			@Value("${cors.allowed-origins:http://localhost:3000}") List<String> allowedOrigins) {
+			@Value("${cors.allowed-origins:http://localhost:3000,http://localhost:6690}") List<String> allowedOrigins) {
 		this.jwtAuthFilter = jwtAuthFilter;
 		this.allowedOrigins = allowedOrigins;
 	}
